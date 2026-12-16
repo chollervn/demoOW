@@ -1,0 +1,151 @@
+openapi: 3.0.3
+info:
+  title: OWSEC Go Demo
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:16001/api/v1
+paths:
+  /oauth2:
+    post:
+      operationId: getAccessToken
+      summary: Đăng nhập và tạo phiên
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebTokenRequest'
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebTokenResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      operationId: getCurrentUser
+      summary: Xem tài khoản hiện tại
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: me
+          in: query
+          required: true
+          schema:
+            type: boolean
+            enum: [true]
+      responses:
+        '200':
+          description: Thông tin tài khoản của phiên hiện tại
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserInfo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /oauth2/{token}:
+    delete:
+      operationId: removeAccessToken
+      summary: Thu hồi phiên hiện tại
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          description: Phải khớp với Bearer token trong header Authorization.
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Phiên đã được thu hồi
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  responses:
+    BadRequest:
+      description: JSON hoặc tham số không hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Sai thông tin đăng nhập hoặc phiên không còn hợp lệ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Lỗi nội bộ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    WebTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [userId, password]
+      properties:
+        userId:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    WebTokenResult:
+      type: object
+      required: [access_token, token_type, expires_in, username]
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          enum: [Bearer]
+        expires_in:
+          type: integer
+          description: Thời hạn của phiên tính bằng giây.
+        username:
+          type: string
+          format: email
+    UserInfo:
+      type: object
+      required: [id, name, email, userRole]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        userRole:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [ErrorCode, ErrorDetails, ErrorDescription]
+      properties:
+        ErrorCode:
+          type: integer
+        ErrorDetails:
+          type: string
+        ErrorDescription:
+          type: string
